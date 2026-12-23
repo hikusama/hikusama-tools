@@ -1,0 +1,34 @@
+'use client'
+import {useState} from 'react'
+import {read,output} from '../files'
+export default function Test(){
+ const [result,update]=useState('Ready')
+ async function run(){
+ update('Rendering')
+ try{
+ const f=await (await fetch('/columns.docx')).blob()
+ const pages=await read(new File([f],'columns.docx'))
+ if(pages.length!==1)throw Error('Page count '+pages.length)
+ const page=pages[0],w=page.width,h=page.height
+ const check=(ctx:CanvasRenderingContext2D)=>{
+ const data=ctx.getImageData(0,0,w,h).data
+ for(let y=0;y<h;y++){
+ const left=(y*w+Math.round(w*.35))*4,right=(y*w+Math.round(w*.7))*4
+ if(data[left+2]-data[left]>45&&data[right]-data[right+2]>75)return y
+ }
+ throw Error('No shared row')
+ }
+ const row=check(page.getContext('2d')!)
+ for(const fmt of ['png','jpg']){
+ const {b}=await output(fmt,1,async()=>page,0,0)
+ const img=await createImageBitmap(b)
+ if(img.width!==w||img.height!==h)throw Error('Image size')
+ const test=document.createElement('canvas');test.width=w;test.height=h
+ const ctx=test.getContext('2d')!;ctx.drawImage(img,0,0)
+ if(Math.abs(check(ctx)-row)>3)throw Error('Misaligned '+fmt)
+ }
+ update('PASS preview PNG JPG shared row '+row+' at '+w+' x '+h)
+ }catch(e){update(String(e))}
+ }
+ return <><button onClick={run}>Test columns</button><p>{result}</p></>
+}
