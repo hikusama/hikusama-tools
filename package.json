@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "node prepare.cjs && next build --webpack && node offline.mjs",
+    "build": "node prepare.cjs && node prepare-portrait.cjs && next build --webpack && node offline.mjs",
     "start": "node serve.mjs"
   },
   "dependencies": {
