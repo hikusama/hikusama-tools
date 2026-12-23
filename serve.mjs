@@ -8,7 +8,7 @@ const url=new URL(req.url,'http://localhost')
 const route=url.pathname.replace(/\/$/,'')
 const file=path.resolve(root,'.'+(!route?'/index.html':/^\/[a-z-]+$/.test(route)?route+'.html':route))
 if(!file.startsWith(root+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile()){res.writeHead(404);res.end();return}
-res.setHeader('Content-Type',({wasm:'application/wasm',js:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',webmanifest:'application/manifest+json',webp:'image/webp',png:'image/png',mjs:'text/javascript'})[path.extname(file).slice(1)]||'application/octet-stream')
+res.setHeader('Content-Type',({xml:'application/xml',txt:'text/plain',wasm:'application/wasm',js:'text/javascript',css:'text/css',html:'text/html',svg:'image/svg+xml',webmanifest:'application/manifest+json',webp:'image/webp',png:'image/png',mjs:'text/javascript'})[path.extname(file).slice(1)]||'application/octet-stream')
 fs.createReadStream(file).pipe(res)
 }).listen(3080,host,()=>console.log('http://'+host+':3080'))
 

@@ -1,5 +1,7 @@
 'use client'
 import {dimensions,fitPaper} from './engine'
+import Link from 'next/link'
+import {useRouter} from 'next/navigation'
 import paths from './routes.json'
 import Toppers from './Toppers'
 import {fileBase} from './names'
@@ -13,13 +15,15 @@ const icons=[Images,Contact,Camera,SquareDashed,Scissors,ArrowRightLeft]
 const packages=['2×2','1×1','Mixed','Custom']
 const initial={paper:'A4',margin:3,gap:2,count:1,big:2,small:3,width:40,height:50,pw:210,ph:297,guides:true,pack:2,back:false,flip:'Horizontal'}
 type Photo={cutout?:HTMLImageElement,person?:boolean,original:HTMLImageElement,img:HTMLImageElement,z:number,x:number,y:number,a:number,t:number}
-export default function Home({start=0}:{start?:number}){
+let transfer:Photo|undefined
+export default function Home({start=0,home=false}:{start?:number,home?:boolean}){
+ const router=useRouter()
  const [person,setPerson]=useState(true)
  const [from,setFrom]=useState('pdf'),[to,setTo]=useState('png')
- const [mode,M]=useState(start),[s,S]=useState(initial),[photos,P]=useState<(Photo|undefined)[]>([]),[idx,I]=useState(0),[editing,E]=useState<Photo>(),[page,N]=useState(0),[busy,B]=useState(''),[error,A]=useState(''),[download,D]=useState(false),[docs,F]=useState<HTMLCanvasElement[]>([]),[zoom,Z]=useState(1),[ready,R]=useState(false)
+ const mode=start,[s,S]=useState(initial),[photos,P]=useState<(Photo|undefined)[]>([]),[idx,I]=useState(0),[editing,E]=useState<Photo>(),[page,N]=useState(0),[busy,B]=useState(''),[error,A]=useState(''),[download,D]=useState(false),[docs,F]=useState<HTMLCanvasElement[]>([]),[zoom,Z]=useState(1),[ready,R]=useState(false)
  const [source,sourceSet]=useState<File>(),[target,targetSet]=useState('A4')
  const input=useRef<HTMLInputElement>(null),preview=useRef<HTMLDivElement>(null)
- useEffect(()=>{try{const d=JSON.parse(localStorage.getItem('hiku-v2')||'{}');S({...initial,...d[start],paper:"A4"})}catch{}R(true)
+ useEffect(()=>{if(start===0&&transfer){P([transfer]);transfer=undefined}try{const d=JSON.parse(localStorage.getItem('hiku-v2')||'{}');S({...initial,...d[start],paper:"A4"})}catch{}R(true)
  if(process.env.NODE_ENV==='production'&&'serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
  },[])
  useEffect(()=>{if(ready)try{const d=JSON.parse(localStorage.getItem('hiku-v2')||'{}');d[mode]=s;localStorage.setItem('hiku-v2',JSON.stringify(d))}catch{}},[s,mode,ready])
@@ -28,15 +32,6 @@ export default function Home({start=0}:{start?:number}){
  const pages=arrange(W,H,s.margin,s.gap,items),total=free?docs.length||1:pages.length*(duplex?2:1),side=duplex?page%2:0,boxes=pages[Math.floor(page/(duplex?2:1))]||[],photo=photos[side]
  const ratio=mode===4&&editing?(editing.a%180?editing.original.height/editing.original.width:editing.original.width/editing.original.height):items[0][0]/items[0][1]
  function set(p:Partial<typeof s>){S({...s,...p});N(0);A('')}
- useEffect(()=>{
- function back(){const n=paths.indexOf(location.pathname.split('/')[1]);change(n<0?0:n,false,true)}
- window.addEventListener('popstate',back);return ()=>window.removeEventListener('popstate',back)
- },[mode])
- function change(i:number,send=false,back=false){if(i===mode)return;
- if(!back)history.pushState(null,'','/'+paths[i])
- setFrom('pdf');setTo('png'); P(send?[photos[0]]:[]);F([]);sourceSet(undefined);targetSet('A4');I(0);E(undefined);if(input.current)input.current.value=''
- let d;try{d=JSON.parse(localStorage.getItem('hiku-v2')||'{}')[i]}catch{}
- S({...initial,...(i===1?{paper:'A4'}:{}),...d,paper:"A4"});M(i);N(0);A('');Z(1);D(false);window.scrollTo(0,0)}
  function make(e:Photo){const c=crop(e.person&&e.cutout?e.cutout:e.original,ratio,e.z,e.x,e.y,e.a);if(!e.person&&e.t)erase(c,e.t);return c}
  useEffect(()=>{if(editing&&preview.current){const c=make(editing);preview.current.replaceChildren(c)}},[editing])
  async function run(fn:()=>Promise<void>){A('');B('Working…');try{await fn()}catch(e){A(e instanceof Error?e.message:'Unable to open file')}finally{B('')}}
@@ -74,11 +69,11 @@ export default function Home({start=0}:{start?:number}){
  {(pages[Math.floor(i/(duplex?2:1))]||[]).map(({x,y,w,h},j)=><div key={j} className={'slot '+(s.guides?'cut':'')} style={{left:(b&&s.flip==='Horizontal'?W-x-w:x)/W*100+'%',top:(b&&s.flip==='Vertical'?H-y-h:y)/H*100+'%',width:w/W*100+'%',height:h/H*100+'%'}}>{p?<img src={p.img.src} alt=""/>:<><Images/><span>{mode===0?(w>30?'2×2':'1×1'):card?'ID':w+' mm'}</span></>}</div>)}
  </div>}
  return <><div className="app"><input hidden ref={input} type="file" accept={mode===5?'.'+from:'image/*'} onChange={e=>{const f=e.target.files?.[0];if(f)run(()=>open(f));e.target.value=''}}/>
- <header><strong><b>H</b>Hikusama <em>Tools</em></strong><div className="actions">{mode!==3&&<><button disabled={!valid} onClick={()=>mode===5?run(()=>exportFile(to)):D(true)}><Download/>{mode===5?to.toUpperCase():"Download"}</button>{!free&&<button className="primary" disabled={!valid} onClick={()=>window.print()}><Printer/>Print</button>}</>}</div></header>
- <nav><small>PRINT STUDIO</small>{tools.map((name,i)=>{const Icon=icons[i];return <div key={i}>{i===4&&<small>TOOLS</small>}<button className={mode===i?'active':''} onClick={()=>change(i)}><Icon/>{name}</button></div>})}
+ <header><Link href="/" className="brand"><strong><b>H</b>Hikusama <em>Tools</em></strong></Link><div className="actions">{mode!==3&&<><button disabled={!valid} onClick={()=>mode===5?run(()=>exportFile(to)):D(true)}><Download/>{mode===5?to.toUpperCase():"Download"}</button>{!free&&<button className="primary" disabled={!valid} onClick={()=>window.print()}><Printer/>Print</button>}</>}</div></header>
+ <nav aria-label="Tools"><small>PRINT STUDIO</small>{tools.map((name,i)=>{const Icon=icons[i];return <div key={i}>{i===4&&<small>TOOLS</small>}<Link href={'/'+paths[i]} className={mode===i?'active':''} aria-current={!home&&mode===i?'page':undefined}><Icon/>{name}</Link></div>})}
  </nav><Developer/>
- {mode===3?<Toppers/>:<><main><div className="title"><h1>{tools[mode]}</h1>{!free&&<div className="scale"><button onClick={()=>Z(Math.max(.5,zoom-.1))}><Minus/></button>{Math.round(zoom*100)}%<button onClick={()=>Z(Math.min(2,zoom+.1))}><Plus/></button></div>}</div>
- {mode===5&&<div className="conversion"><label>From<select value={from} onChange={e=>{setFrom(e.target.value);F([]);sourceSet(undefined);N(0);A('')}}><option value="pdf">PDF</option><option value="docx">DOCX</option></select></label><span>→</span><label>To<select value={to} onChange={e=>setTo(e.target.value)}><option value="png">PNG</option><option value="jpg">JPG</option></select></label></div>}
+ {mode===3?<Toppers/>:<><main><div className="title"><h1>{home?'Photo & print tools':tools[mode]}</h1>{!free&&<div className="scale"><button onClick={()=>Z(Math.max(.5,zoom-.1))}><Minus/></button>{Math.round(zoom*100)}%<button onClick={()=>Z(Math.min(2,zoom+.1))}><Plus/></button></div>}</div>
+ {home&&<p className="intro">Start with ID pictures or choose another tool. Your files stay on this device.</p>}{mode===5&&<div className="conversion"><label>From<select value={from} onChange={e=>{setFrom(e.target.value);F([]);sourceSet(undefined);N(0);A('')}}><option value="pdf">PDF</option><option value="docx">DOCX</option></select></label><span>→</span><label>To<select value={to} onChange={e=>setTo(e.target.value)}><option value="png">PNG</option><option value="jpg">JPG</option></select></label></div>}
  <div className="stage">
  {free?mode===5&&docs.length?<div className={targetSize?'doc fit':'doc'} style={targetSize?{aspectRatio:targetSize.join('/')}:{}} key={page} ref={el=>{if(el)el.replaceChildren(docs[page])}}/>:mode===4&&photo?<img className="result" src={photo.img.src} alt="Result"/>:<button className="drop" onClick={()=>upload()}><Upload/>{mode===5?'Choose '+from.toUpperCase():'Choose photo'}</button>:
  <div className="frame" style={{'--ratio':W/H*zoom,width:'min('+90*zoom+'%, '+(W/H)*zoom*56+'dvh)'} as React.CSSProperties}><div className="measure">{W} mm</div><div className="vertical">{H} mm</div>{paper(page)}
@@ -101,7 +96,7 @@ export default function Home({start=0}:{start?:number}){
  <div className="row">{num('margin','Margin (mm)',0,30)}{mode!==2&&num('gap','Gap (mm)',0,30)}</div>
  <label className="row"><input type="checkbox" checked={s.guides} onChange={()=>set({guides:!s.guides})}/>Cutting lines</label>
  {!boxes.length&&<p>Check the copies and paper size. The photo must fit inside the margins.</p>}
- <p>Print at 100% on {s.paper} paper. Choose glossy paper in your printer settings.</p></>:mode===5?<p>{from==='pdf'?'Multiple pages download as a ZIP.':'Check the preview. Complex Word layouts may change.'}</p>:<><p>Person works best for portraits. Plain works best for objects on a solid background. The first portrait needs internet.</p>{photo&&<button onClick={()=>change(0,true)}>Use in ID pictures</button>}</>}
+ <p>Print at 100% on {s.paper} paper. Choose glossy paper in your printer settings.</p></>:mode===5?<p>{from==='pdf'?'Multiple pages download as a ZIP.':'Check the preview. Complex Word layouts may change.'}</p>:<><p>Person works best for portraits. Plain works best for objects on a solid background. The first portrait needs internet.</p>{photo&&<button onClick={()=>{transfer=photo;router.push("/id-pictures")}}>Use in ID pictures</button>}</>}
  <button className="clear" onClick={()=>{sourceSet(undefined);P([]);F([]);N(0);A('')}}>Clear photos and files</button></aside></>}
  {editing&&<div className="overlay"><article><div className="title"><h1>{mode===4?'Remove background':'Crop photo'}</h1><button onClick={()=>E(undefined)}><X/></button></div>
  {mode===4&&<section>{[true,false].map(p=><button key={String(p)} className={p===!!editing.person?"selected":""} onClick={()=>run(()=>chooseMethod(editing,p))}>{p?"Person":"Plain"}</button>)}</section>}<div className="crop" ref={preview}/>{(['z','x','y','t'] as const).map((k,i)=>k==="t"&&editing.person?null:<label className="row" key={k}>{['Zoom','Left / right','Up / down','Remove background'][i]}<input type="range" min={i===0?1:0} max={[5,1,1,220][i]} step={i===3?1:.01} value={editing[k]} onChange={e=>E({...editing,[k]:+e.target.value})}/></label>)}

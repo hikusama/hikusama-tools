@@ -1,2 +1,4 @@
 import Studio from './Studio'
-export default function Home(){return <Studio/>}
+import {metadataFor,Schema} from './seo'
+export const metadata=metadataFor('home')
+export default function Home(){return <><Schema slug="home"/><Studio home/></>}
