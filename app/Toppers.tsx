@@ -1,3 +1,4 @@
+import {fileBase} from './names'
 import {useRef,useState,useEffect} from 'react'
 import {createPortal} from 'react-dom'
 import {Pencil,X,Plus,ArrowUp,ArrowDown,ChevronLeft,ChevronRight,Download,Printer,Copy,Crop,Lock} from 'lucide-react'
@@ -85,8 +86,8 @@ export default function Toppers(){
  const c=canvas(W*k,H*k),ctx=c.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.scale(k,k)
  for(const a of sheets[i])ctx.drawImage(a.image,...bounds(a.image,a.trim),margin+a.x,margin+a.y,a.w,a.h)
  return c
- },W,H)
- save(result.b,'toppers.'+result.ext)
+ },W,H, sheets.map(list=>pages.indexOf(list)+1))
+ save(result.b,fileBase('toppers',sheets.length,pages.indexOf(sheets[0])+1)+'.'+result.ext)
  }catch{tell('Download failed. Try one page at a time.')}finally{show('')}
  }
  const drag=useRef<{a:Item,x:number,y:number,k:number}|null>(null)

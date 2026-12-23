@@ -2,6 +2,7 @@
 import {dimensions,fitPaper} from './engine'
 import paths from './routes.json'
 import Toppers from './Toppers'
+import {fileBase} from './names'
 import Developer from './Developer'
 import {useEffect,useState,useRef} from 'react'
 import {Images,Contact,Printer,Download,ArrowRightLeft,Scissors,Plus,Minus,Upload,RotateCw,Check,SlidersHorizontal,ImagePlus,Layers,ChevronLeft,ChevronRight,X,Camera,SquareDashed,House} from 'lucide-react'
@@ -55,7 +56,7 @@ export default function Home({start=0}:{start?:number}){
  if(free)return crop(img,img.width/img.height,1,0,0,0)
  return sheet(W,H,pages[Math.floor(i/(duplex?2:1))],img,s.guides,back?s.flip:'')
  },free?mode===5?0:photo!.img.width*25.4/300:W,free?mode===5?0:photo!.img.height*25.4/300:H)
- save(result.b,'hikusama.'+result.ext)}
+ save(result.b,fileBase(mode===5?from+'-to-'+to:paths[mode],total)+'.'+result.ext)}
  const num=(key:keyof typeof s,label:string,min=0,max=99)=><label>{label}<input type="number" min={min} max={max} value={Number(s[key])||''} placeholder="0" onChange={e=>set({[key]:Math.min(max,Math.max(min,Math.floor(+e.target.value)))})}/></label>
  const paper=(i:number)=>{
  const b=duplex&&i%2===1,p=photos[b?1:0]

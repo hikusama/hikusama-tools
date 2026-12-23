@@ -1,3 +1,4 @@
+import {downloadId} from './names'
 import {blob,canvas,load,dimensions,measured} from './engine'
 import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate'
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
@@ -20,7 +21,8 @@ function docx(files:Record<string,Uint8Array>,sizes:number[][]){
  z['word/document.xml']=strToU8(`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${rel}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${body}${section}</w:body></w:document>`)
  return zipSync(z,{level:0})
 }
-export async function output(fmt:string,n:number,get:(i:number)=>Promise<HTMLCanvasElement>,W:number,H:number){
+export async function output(fmt:string,n:number,get:(i:number)=>Promise<HTMLCanvasElement>,W:number,H:number,pageNumbers:number[]=[]){
+ const batch=downloadId()
  const pdf=fmt==='pdf'?await (await import('pdf-lib')).PDFDocument.create():null
  const sizes:number[][]=[]
  const files:Record<string,Uint8Array>={}
@@ -31,7 +33,7 @@ export async function output(fmt:string,n:number,get:(i:number)=>Promise<HTMLCan
  if(n===1&&fmt===ext)return {b,ext}
  const bytes=new Uint8Array(await b.arrayBuffer())
  if(pdf){const width=w*72/25.4,height=h*72/25.4;pdf.addPage([width,height]).drawImage(await pdf.embedPng(bytes),{width,height})}
- else files['page-'+(i+1)+'.'+ext]=bytes
+ else files['page-'+(pageNumbers[i]??i+1)+'_'+batch+'.'+ext]=bytes
  }
  const data=pdf?await pdf.save():fmt==='docx'?docx(files,sizes):zipSync(files,{level:0})
  return {b:new Blob([new Uint8Array(data)],{type:pdf?'application/pdf':'application/octet-stream'}),ext:pdf||fmt==='docx'?fmt:'zip'}
