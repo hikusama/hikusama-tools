@@ -1,0 +1,24 @@
+{
+  "name": "hikusama-tools",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "node prepare.cjs && next build --webpack && node offline.mjs",
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "next": "16.2.7",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "lucide-react": "1.20.0",
+    "fflate": "0.8.3",
+    "pdfjs-dist": "5.6.205",
+    "pdf-lib": "1.17.1",
+    "sharp": "0.34.5"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/react": "19.2.16",
+    "@types/node": "20.19.41"
+  }
+}
