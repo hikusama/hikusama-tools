@@ -22,7 +22,7 @@ export default function Home({start=0,home=false}:{start?:number,home?:boolean})
  const [person,setPerson]=useState(true)
  const [from,setFrom]=useState('pdf'),[to,setTo]=useState('png')
  const mode=start,[s,S]=useState(initial),[photos,P]=useState<(Photo|undefined)[]>([]),[idx,I]=useState(0),[editing,E]=useState<Photo>(),[page,N]=useState(0),[busy,B]=useState(''),[error,A]=useState(''),[download,D]=useState(false),[docs,F]=useState<HTMLCanvasElement[]>([]),[zoom,Z]=useState(1),[ready,R]=useState(false)
- const [source,sourceSet]=useState<File>(),[target,targetSet]=useState('A4')
+ const [source,sourceSet]=useState<File>(),[target,targetSet]=useState('Original')
  const input=useRef<HTMLInputElement>(null),preview=useRef<HTMLDivElement>(null)
  useEffect(()=>{if(start===0&&transfer){P([transfer]);transfer=undefined}try{const d=JSON.parse(localStorage.getItem('hiku-v2')||'{}');S({...initial,...d[start],paper:"A4"})}catch{}R(true)
  if(process.env.NODE_ENV==='production'&&'serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
@@ -61,7 +61,7 @@ export default function Home({start=0,home=false}:{start?:number,home?:boolean})
  try{const cutout=e.cutout||await portrait(e.original,B);E({...e,person:true,cutout})}
  catch(err){setPerson(false);E({...e,person:false,t:0});A((err instanceof Error?err.message:'Portrait processing failed.')+' Select Person to retry or adjust Plain.')}
  }
- async function open(f:File){if(mode===5){F([]);N(0);sourceSet(undefined);if(!f.name.toLowerCase().endsWith('.'+from))throw Error('Choose a '+from.toUpperCase()+' file.');const a=await (await import('./files')).read(f);if(!a.length)throw Error('No pages found');F(a);sourceSet(f);N(0);return}
+ async function open(f:File){if(mode===5){F([]);N(0);sourceSet(undefined);targetSet("Original");if(!f.name.toLowerCase().endsWith('.'+from))throw Error('Choose a '+from.toUpperCase()+' file.');const a=await (await import('./files')).read(f);if(!a.length)throw Error('No pages found');F(a);sourceSet(f);N(0);return}
  const url=URL.createObjectURL(f);try{const img=await load(url);const e={original:img,img,x:.5,y:.5,z:1,a:0,t:0};if(mode===4)await chooseMethod(e,person);else E(e)}finally{URL.revokeObjectURL(url)}}
  async function apply(){if(!editing)return
  const url=make(editing).toDataURL();{const img=await load(url),a=[...photos];a[idx]={...editing,img};P(a);N(duplex?idx:0);E(undefined)}}
@@ -116,7 +116,7 @@ export default function Home({start=0,home=false}:{start?:number,home?:boolean})
  <div className="row">{num('margin','Margin (mm)',0,30)}{mode!==2&&num('gap','Gap (mm)',0,30)}</div>
  <label className="row"><input type="checkbox" checked={s.guides} onChange={()=>set({guides:!s.guides})}/>Cutting lines</label>
  {!boxes.length&&<p>Check the copies and paper size. The photo must fit inside the margins.</p>}
- <p>Print at 100% on {s.paper} paper. Choose glossy paper in your printer settings.</p></>:mode===5?<p>{from==='pdf'?'Multiple pages download as a ZIP.':'Check the preview. Complex Word layouts may change.'}</p>:<><p>Person works best for portraits. Plain works best for objects on a solid background. The first portrait needs internet.</p>{photo&&<button onClick={()=>{transfer=photo;router.push("/id-pictures")}}>Use in ID pictures</button>}</>}
+ <p>Print at 100% on {s.paper} paper. Choose glossy paper in your printer settings.</p></>:mode===5?<p>{from==='pdf'?'Multiple pages download as a ZIP.':'Missing fonts can change line breaks. For an exact match, save as PDF in Word first.'}</p>:<><p>Person works best for portraits. Plain works best for objects on a solid background. The first portrait needs internet.</p>{photo&&<button onClick={()=>{transfer=photo;router.push("/id-pictures")}}>Use in ID pictures</button>}</>}
  <button className="clear" onClick={()=>{sourceSet(undefined);P([]);F([]);N(0);A('')}}>Clear photos and files</button></aside></>}
  {editing&&<div className="overlay"><article><div className="title"><h1>{mode===4?'Remove background':'Crop photo'}</h1><button onClick={()=>E(undefined)}><X/></button></div>
  {card&&orientationPicker}{mode===4&&<section>{[true,false].map(p=><button key={String(p)} className={p===!!editing.person?"selected":""} onClick={()=>run(()=>chooseMethod(editing,p))}>{p?"Person":"Plain"}</button>)}</section>}<div className="crop" ref={preview}/>{(['z','x','y','t'] as const).map((k,i)=>k==="t"&&editing.person?null:<label className="row" key={k}>{['Zoom','Left / right','Up / down','Remove background'][i]}<input type="range" min={i===0?1:0} max={[5,1,1,220][i]} step={i===3?1:.01} value={editing[k]} onChange={e=>E({...editing,[k]:+e.target.value})}/></label>)}
