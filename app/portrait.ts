@@ -6,7 +6,7 @@ export async function portrait(img:HTMLImageElement,status:(s:string)=>void):Pro
  const small=canvas(width,height),ctx=small.getContext('2d')!
  ctx.drawImage(img,0,0,width,height)
  const pixels=ctx.getImageData(0,0,width,height).data
- const worker=new Worker('/portrait-worker.js')
+ const worker=new Worker('/portrait-worker.js?v=3')
  const result=await new Promise<{alpha:Uint8ClampedArray,w:number,h:number}>((resolve,reject)=>{
   const timer=setTimeout(()=>reject(Error('Portrait processing timed out.')),90000)
   worker.onerror=()=>{clearTimeout(timer);reject(Error('The portrait worker could not start.'))}

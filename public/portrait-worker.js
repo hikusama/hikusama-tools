@@ -24,17 +24,17 @@ async function init(){
  const local=await fetch(root+'ready.json').then(r=>r.ok&&r.headers.get('content-type')?.includes('json')).catch(()=>false)
  const dist=local?root:cdn
  stage='Loading portrait files';status(stage+'…')
- const [runtime,loader,binary,model]=await Promise.all([
- asset(dist+'ort.min.js','portrait engine'),asset(dist+'ort-wasm-simd-threaded.mjs','engine loader'),
- asset(dist+'ort-wasm-simd-threaded.wasm','processing files'),asset(local?root+name:remote,'portrait model')
+ // The Emscripten loader resolves relative paths against its own URL.
+ // A blob: module cannot supply that base, even with wasmBinary provided.
+ const [binary,model]=await Promise.all([
+  asset(dist+'ort-wasm-simd-threaded.wasm','processing files'),
+  asset(local?root+name:remote,'portrait model')
  ])
  stage='Starting portrait engine';status(stage+'…')
- const script=async r=>URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'text/javascript'}))
- const js=await script(runtime),mjs=await script(loader)
- importScripts(js)
+ importScripts(dist+'ort.min.js')
  ort.env.wasm.numThreads=1
  ort.env.wasm.proxy=false
- ort.env.wasm.wasmPaths={mjs,wasm:dist+'ort-wasm-simd-threaded.wasm'}
+ ort.env.wasm.wasmPaths=dist
  ort.env.wasm.wasmBinary=await binary.arrayBuffer()
  return ort.InferenceSession.create(new Uint8Array(await model.arrayBuffer()),{executionProviders:['wasm']})
 }
