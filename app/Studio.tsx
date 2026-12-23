@@ -1,5 +1,5 @@
 'use client'
-import {dimensions,fitPaper} from './engine'
+import {paperPixels,fitPaper} from './engine'
 import {cardSize, type Orientation} from './cards'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
@@ -22,7 +22,7 @@ export default function Home({start=0,home=false}:{start?:number,home?:boolean})
  const [person,setPerson]=useState(true)
  const [from,setFrom]=useState('pdf'),[to,setTo]=useState('png')
  const mode=start,[s,S]=useState(initial),[photos,P]=useState<(Photo|undefined)[]>([]),[idx,I]=useState(0),[editing,E]=useState<Photo>(),[page,N]=useState(0),[busy,B]=useState(''),[error,A]=useState(''),[download,D]=useState(false),[docs,F]=useState<HTMLCanvasElement[]>([]),[zoom,Z]=useState(1),[ready,R]=useState(false)
- const [source,sourceSet]=useState<File>(),[target,targetSet]=useState('Original')
+ const [source,sourceSet]=useState<File>(),[target,targetSet]=useState('A4')
  const input=useRef<HTMLInputElement>(null),preview=useRef<HTMLDivElement>(null)
  useEffect(()=>{if(start===0&&transfer){P([transfer]);transfer=undefined}try{const d=JSON.parse(localStorage.getItem('hiku-v2')||'{}');S({...initial,...d[start],paper:"A4"})}catch{}R(true)
  if(process.env.NODE_ENV==='production'&&'serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})
@@ -61,20 +61,19 @@ export default function Home({start=0,home=false}:{start?:number,home?:boolean})
  try{const cutout=e.cutout||await portrait(e.original,B);E({...e,person:true,cutout})}
  catch(err){setPerson(false);E({...e,person:false,t:0});A((err instanceof Error?err.message:'Portrait processing failed.')+' Select Person to retry or adjust Plain.')}
  }
- async function open(f:File){if(mode===5){F([]);N(0);sourceSet(undefined);targetSet("Original");if(!f.name.toLowerCase().endsWith('.'+from))throw Error('Choose a '+from.toUpperCase()+' file.');const a=await (await import('./files')).read(f);if(!a.length)throw Error('No pages found');F(a);sourceSet(f);N(0);return}
+ async function open(f:File){if(mode===5){F([]);N(0);sourceSet(undefined);if(!f.name.toLowerCase().endsWith('.'+from))throw Error('Choose a '+from.toUpperCase()+' file.');const a=await (await import('./files')).read(f);if(!a.length)throw Error('No pages found');F(a);sourceSet(f);N(0);return}
  const url=URL.createObjectURL(f);try{const img=await load(url);const e={original:img,img,x:.5,y:.5,z:1,a:0,t:0};if(mode===4)await chooseMethod(e,person);else E(e)}finally{URL.revokeObjectURL(url)}}
  async function apply(){if(!editing)return
  const url=make(editing).toDataURL();{const img=await load(url),a=[...photos];a[idx]={...editing,img};P(a);N(duplex?idx:0);E(undefined)}}
  const valid=mode===5?docs.length>0:!!photos[0]&&(free||total>0)&&(!duplex||!!photos[1])
  const current=docs[page]
- const size=current&&dimensions(current)
- const targetSize=target==='Original'?undefined:papers[target]
+ const targetSize=papers[target]
  const formats=mode===4||mode===5?['png','jpg']:['pdf','png','jpg','docx']
  async function exportFile(fmt:string){
  D(false)
  if(!formats.includes(fmt))return
  const result=await (await import('./files')).output(fmt,total,async i=>{
- if(mode===5)return targetSize?fitPaper(docs[i],targetSize):docs[i]
+ if(mode===5)return fitPaper(docs[i],targetSize)
  const back=duplex&&i%2===1,img=photos[back?1:0]!.img
  if(free)return crop(img,img.width/img.height,1,0,0,0)
  return sheet(W,H,pages[Math.floor(i/(duplex?2:1))],img,s.guides,back?s.flip:'')
@@ -93,16 +92,16 @@ export default function Home({start=0,home=false}:{start?:number,home?:boolean})
  </nav><Developer/>
  {mode===3?<Toppers/>:<><main><div className="title"><h1>{home?'Photo & print tools':tools[mode]}</h1>{!free&&<div className="scale"><button onClick={()=>Z(Math.max(.5,zoom-.1))}><Minus/></button>{Math.round(zoom*100)}%<button onClick={()=>Z(Math.min(2,zoom+.1))}><Plus/></button></div>}</div>
  {home&&<p className="intro">Start with ID pictures or choose another tool. Your files stay on this device.</p>}{mode===5&&<div className="conversion"><label>From<select value={from} onChange={e=>{setFrom(e.target.value);F([]);sourceSet(undefined);N(0);A('')}}><option value="pdf">PDF</option><option value="docx">DOCX</option></select></label><span>→</span><label>To<select value={to} onChange={e=>setTo(e.target.value)}><option value="png">PNG</option><option value="jpg">JPG</option></select></label></div>}
- <div className="stage">
- {free?mode===5&&docs.length?<div className={targetSize?'doc fit':'doc'} style={targetSize?{aspectRatio:targetSize.join('/')}:{}} key={page} ref={el=>{if(el)el.replaceChildren(docs[page])}}/>:mode===4&&photo?<img className="result" src={photo.img.src} alt="Result"/>:<button className="drop" onClick={()=>upload()}><Upload/>{mode===5?'Choose '+from.toUpperCase():'Choose photo'}</button>:
+ <div className={mode===5?"stage conversionStage":"stage"}>
+ {free?mode===5&&docs.length?<div className="doc" style={{'--paper-ratio':targetSize[0]/targetSize[1]} as React.CSSProperties} key={page} ref={el=>{if(el)el.replaceChildren(docs[page])}}/>:mode===4&&photo?<img className="result" src={photo.img.src} alt="Result"/>:<button className="drop" onClick={()=>upload()}><Upload/>{mode===5?'Choose '+from.toUpperCase():'Choose photo'}</button>:
  <div className="frame" style={{'--ratio':W/H*zoom,width:'min('+90*zoom+'%, '+(W/H)*zoom*56+'dvh)'} as React.CSSProperties}><div className="measure">{W} mm</div><div className="vertical">{H} mm</div>{paper(page)}
  {!photo&&<button className="primary floating" onClick={()=>upload(side)}><ImagePlus/>{card?side?'Add back':'Add front':'Add photo'}</button>}</div>}
  </div>
- <div className="status">{mode===5&&size&&<span>{(targetSize||size).map(n=>+n.toFixed(2)).join(" × ")} mm</span>}{!free&&<span>{s.paper} · {W} × {H} mm</span>}{total>1&&<div className="scale"><button disabled={!page} onClick={()=>N(page-1)}><ChevronLeft/></button>{duplex?(side?'Back ':'Front '):''}{page+1} / {total}<button disabled={page>=total-1} onClick={()=>N(page+1)}><ChevronRight/></button></div>}</div></main>
+ <div className="status">{mode===5&&current&&<span>{target} · {targetSize.map(n=>+n.toFixed(2)).join(" × ")} mm</span>}{!free&&<span>{s.paper} · {W} × {H} mm</span>}{total>1&&<div className="scale"><button disabled={!page} onClick={()=>N(page-1)}><ChevronLeft/></button>{duplex?(side?'Back ':'Front '):''}{page+1} / {total}<button disabled={page>=total-1} onClick={()=>N(page+1)}><ChevronRight/></button></div>}</div></main>
  <aside>{mode===4&&<><h2>Background</h2><section>{[true,false].map(p=><button key={String(p)} className={p===person?'selected':''} onClick={()=>{if(photo)run(()=>chooseMethod(photo,p));else setPerson(p)}}>{p?'Person':'Plain'}</button>)}</section></>}<h2>{mode===5?'Source file':card?'Card sides':'Photo'}</h2>
  {(duplex?[0,1]:[0]).map(i=><div className="source" key={i}>{mode!==5&&photos[i]&&<img src={photos[i]!.img.src} alt=""/>}<button onClick={()=>upload(i)}><Upload/>{mode===5?'Choose file':card?i?'Back':'Front':photo?'Replace':'Add photo'}</button>{mode!==5&&photos[i]&&<button onClick={()=>{I(i);E(photos[i])}}>Edit</button>}</div>)}
- {mode===5&&<><label>Output size<select value={target} onChange={e=>targetSet(e.target.value)}><option>Original</option>{Object.entries(papers).filter(([k])=>k!=='Custom').map(([k,v])=><option key={k} value={k}>{k} · {v.join(' × ')} mm</option>)}</select></label>
- {source&&current&&<p style={{overflowWrap:'anywhere'}}>{source.name} · {(source.size/1024).toFixed(1)} KB<br/>Page {page+1} of {total} · {current.width} × {current.height} px<br/>Original size · {size.map(n=>+n.toFixed(2)).join(' × ')} mm{source.type.startsWith('image/')?' at 300 ppi':''}</p>}
+ {mode===5&&<><label>Output size<select value={target} onChange={e=>targetSet(e.target.value)}>{Object.entries(papers).filter(([k])=>k!=='Custom').map(([k,v])=><option key={k} value={k}>{k} · {v.join(' × ')} mm</option>)}</select></label>
+ {source&&current&&<p style={{overflowWrap:'anywhere'}}>{source.name} · {(source.size/1024).toFixed(1)} KB<br/>Page {page+1} of {total} · {paperPixels(targetSize).join(' x ')} px at 300 ppi</p>}
  {valid&&<button className="primary" onClick={()=>run(()=>exportFile(to))}>Convert to {to.toUpperCase()}</button>}</>}
  {card&&orientationPicker}
  {card&&<label className="row"><input type="checkbox" checked={s.back} onChange={()=>set({back:!s.back})}/>Print front and back</label>}

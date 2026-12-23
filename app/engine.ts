@@ -61,8 +61,11 @@ export function dimensions(c:HTMLCanvasElement){
 export function measured(c:HTMLCanvasElement,w:number,h:number){
  c.dataset.mmW=String(w);c.dataset.mmH=String(h);return c
 }
+export function paperPixels([w,h]:number[]):[number,number]{
+ return [Math.round(w*300/25.4),Math.round(h*300/25.4)]
+}
 export function fitPaper(src:HTMLCanvasElement,[w,h]:number[]){
- const c=measured(canvas(w*300/25.4,h*300/25.4),w,h)
+ const c=measured(canvas(...paperPixels([w,h])),w,h)
  const ctx=c.getContext('2d')!,k=Math.min(c.width/src.width,c.height/src.height)
  ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.imageSmoothingQuality='high'
  ctx.drawImage(src,(c.width-src.width*k)/2,(c.height-src.height*k)/2,src.width*k,src.height*k)
