@@ -51,3 +51,23 @@ assert.deepEqual(cardSize('Portrait',{width:856,height:540},40,50),[53.98,85.6])
 assert.deepEqual(cardSize('Custom',undefined,61,94),[61,94])
 assert.deepEqual(arrange(210,297,3,2,[[53.98,85.6,10]]).map(p=>p.length),[9,1])
 console.log('ID orientations, custom sizing and portrait overflow passed')
+import {renderWordPages} from './app/word'
+import {dimensions} from './app/engine'
+// The converter must use the page renderer's canvas directly, without reflow.
+const rendered:HTMLCanvasElement[]=[]
+let released=false
+const mockDocument={createElement:()=>({dataset:{}})}
+Object.defineProperty(globalThis,'document',{value:mockDocument,configurable:true})
+try{
+ const pages=await renderWordPages({
+  pageCount:2,
+  async renderPage(c,i,opts){c.width=opts.width;c.height=opts.width*(i?0.5:1.5);rendered.push(c)},
+  destroy(){released=true}
+ },200)
+ assert.equal(pages[0],rendered[0])
+ assert.equal(pages[1],rendered[1])
+ assert.deepEqual(dimensions(pages[0]),[200,300])
+ assert.deepEqual(dimensions(pages[1]),[200,100])
+ assert(released)
+ console.log('Word page handoff and aspect ratios passed')
+}finally{Reflect.deleteProperty(globalThis,'document')}

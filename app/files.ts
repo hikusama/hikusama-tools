@@ -1,6 +1,6 @@
 import {downloadId} from './names'
 import {blob,canvas,load,dimensions,measured} from './engine'
-import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate'
+import {zipSync,strToU8} from 'fflate'
 const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 function docx(files:Record<string,Uint8Array>,sizes:number[][]){
  const keys=Object.keys(files)
@@ -52,73 +52,7 @@ export async function read(f:File){
  }}finally{await d.destroy()}
  return pages
  }
- const z=unzipSync(data,{filter:e=>e.name.startsWith('word/')&&e.originalSize<40000000})
- const xml=(k:string)=>new DOMParser().parseFromString(strFromU8(z[k]),'application/xml')
- const doc=xml('word/document.xml'),rels=z['word/_rels/document.xml.rels']?xml('word/_rels/document.xml.rels'):null
- const all=(el:Element|Document,k:string)=>Array.from(el.getElementsByTagNameNS('*',k))
- if(!doc.documentElement||doc.documentElement.localName!=='document')throw Error('Unable to read this Word document.')
- const size=all(doc,'pgSz')[0],w=Number(size?.getAttribute('w:w'))/10||1190,h=Number(size?.getAttribute('w:h'))/10||1684
- if(w>5000||h>5000||w<100||h<100)throw Error('Unsupported page dimensions')
- const margins=all(doc,'pgMar')[0]
- const margin=(key:string)=>Number(margins?.getAttribute('w:'+key)??1440)/10
- const left=margin('left'),right=margin('right'),top=margin('top'),bottom=margin('bottom')
- const styles=z['word/styles.xml']?all(xml('word/styles.xml'),'style'):[]
- let ctx:CanvasRenderingContext2D,y=0
- function next(){const c=measured(canvas(w,h),w*25.4/144,h*25.4/144);pages.push(c);ctx=c.getContext('2d')!;ctx.fillStyle='white';ctx.fillRect(0,0,w,h);ctx.fillStyle='#111';ctx.font='22px Arial';y=top}
- next()
- const paragraphs=all(doc,'p')
- for(const p of paragraphs){
- const styleId=all(p,'pStyle')[0]?.getAttribute('w:val')||'Normal'
- const style=styles.find(s=>s.getAttribute('w:styleId')===styleId)
- const prop=(k:string)=>all(p,k)[0]||(style&&all(style,k)[0])
- const val=(k:string)=>prop(k)?.getAttribute('w:val')
- const gap=prop('spacing'),indent=prop('ind')
- const start=left+Number(indent?.getAttribute('w:left')||0)/10
- const width=w-start-right-Number(indent?.getAttribute('w:right')||0)/10
- if(prop('pageBreakBefore')&&y>top)next()
- y+=Number(gap?.getAttribute('w:before')||0)/10
- let line:{text:string,font:string,color:string}[]=[],used=0,largest=0
- const flush=(force=false)=>{
- if(!line.length&&!force)return
- const height=Math.max(1,largest||Number(val('sz'))||22)*1.2*Number(gap?.getAttribute('w:line')||240)/240
- if(y+height>h-bottom&&y>top)next()
- let x=start+(val('jc')==='center'?(width-used)/2:val('jc')==='right'?width-used:0)
- for(const part of line){
- ctx.font=part.font;ctx.fillStyle=part.color;ctx.fillText(part.text,x,y+(largest||22));x+=ctx.measureText(part.text).width
- }
- y+=height;line=[];used=0;largest=0
- }
- for(const r of all(p,'r')){
- const attr=(k:string)=>all(r,k)[0]||(style&&all(style,k)[0])
- const px=Number(attr('sz')?.getAttribute('w:val'))||22
- const family=attr('rFonts')?.getAttribute('w:ascii')||'Calibri'
- const flag=(k:string)=>attr(k)&&!['0','false'].includes(attr(k).getAttribute('w:val')||'')
- const font=(flag('i')?'italic ':'')+(flag('b')?'bold ':'')+px+'px "'+family+'", Arial'
- const color=attr('color')?.getAttribute('w:val')||''
- for(const el of Array.from(r.children)){
- if(el.localName==='br'){flush(true);if(el.getAttribute('w:type')==='page')next();continue}
- if(!['t','tab'].includes(el.localName))continue
- for(const word of (el.localName==='tab'?'    ':el.textContent||'').match(/\S+\s*|\s+/g)||[]){
- ctx!.font=font;const length=ctx!.measureText(word).width
- if(used+length>width&&line.length)flush()
- line.push({text:word,font,color:/^[a-f0-9]{6}$/i.test(color)?'#'+color:'#111'})
- used+=length;largest=Math.max(largest,px)
- }
- }
- }
- flush(!all(p,'blip').length&&!all(p,'br').length)
- y+=Number(gap?.getAttribute('w:after')??0)/10
- for(const b of all(p,'blip')){
- const target=rels&&all(rels,'Relationship').find(r=>r.id===b.getAttribute('r:embed')||r.getAttribute('Id')===b.getAttribute('r:embed'))?.getAttribute('Target')
- if(!target||!z['word/'+target])continue
- const url=URL.createObjectURL(new Blob([new Uint8Array(z['word/'+target])])),im=await load(url);URL.revokeObjectURL(url)
- const ext=all(b.closest('drawing')||p,'extent')[0],iw=Number(ext?.getAttribute('cx'))/6350||im.width,ih=Number(ext?.getAttribute("cy"))/6350||iw*im.height/im.width
- if(iw>=w-1&&ih>=h-2){ctx!.drawImage(im,0,0,w,h);y=h}
- else{const scale=Math.min(1,(w-left-right)/iw,(h-top-bottom)/ih);if(y+ih*scale>h-bottom)next();ctx!.drawImage(im,left,y,iw*scale,ih*scale);y+=ih*scale+12}
- }
- if(y>=h&&p!==paragraphs.at(-1))next()
- }
- return pages
+ return (await import('./word')).wordPages(data)
 }
 
 async function density(b:Blob,dpi:number){
