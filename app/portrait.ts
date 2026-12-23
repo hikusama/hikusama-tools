@@ -1,5 +1,5 @@
 import {canvas,load} from './engine'
-export async function portrait(img:HTMLImageElement):Promise<HTMLImageElement>{
+export async function portrait(img:HTMLImageElement,status:(s:string)=>void):Promise<HTMLImageElement>{
  const k=Math.min(512/Math.min(img.width,img.height),1024/Math.max(img.width,img.height))
  const edge=(n:number)=>Math.max(32,Math.round(n*k/32)*32)
  const width=edge(img.width),height=edge(img.height)
@@ -8,9 +8,9 @@ export async function portrait(img:HTMLImageElement):Promise<HTMLImageElement>{
  const pixels=ctx.getImageData(0,0,width,height).data
  const worker=new Worker('/portrait-worker.js')
  const result=await new Promise<{alpha:Uint8ClampedArray,w:number,h:number}>((resolve,reject)=>{
-  const timer=setTimeout(()=>reject(Error('Timeout')),90000)
-  worker.onerror=()=>{clearTimeout(timer);reject(Error('Worker unavailable'))}
-  worker.onmessage=({data})=>{clearTimeout(timer);if(data.error)reject(Error('Portrait unavailable'));else resolve(data)}
+  const timer=setTimeout(()=>reject(Error('Portrait processing timed out.')),90000)
+  worker.onerror=()=>{clearTimeout(timer);reject(Error('The portrait worker could not start.'))}
+  worker.onmessage=({data})=>{if(data.status){status(data.status);return}clearTimeout(timer);if(data.error)reject(Error(data.error));else resolve(data)}
   worker.postMessage({pixels,width,height},[pixels.buffer])
  }).finally(()=>worker.terminate())
  const {alpha,w,h}=result,mask=canvas(w,h),mc=mask.getContext('2d')!,d=mc.createImageData(w,h)
