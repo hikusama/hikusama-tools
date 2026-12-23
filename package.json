@@ -2,11 +2,12 @@
   "name": "hikusama-tools",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
-    "build": "node prepare.cjs && node prepare-portrait.cjs && next build --webpack && node offline.mjs",
+    "dev": "node prepare-word.cjs && next dev --webpack",
+    "build": "node prepare.cjs && node prepare-word.cjs && node prepare-portrait.cjs && next build --webpack && node offline.mjs",
     "start": "node serve.mjs"
   },
   "dependencies": {
+    "@silurus/ooxml": "0.88.0",
     "next": "16.2.7",
     "react": "19.2.4",
     "react-dom": "19.2.4",
