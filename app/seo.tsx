@@ -4,13 +4,13 @@ import paths from './routes.json'
 export const origin='https://hikusama-tools.incentramillano.shop'
 export const author={name:'Incent Ramillano',url:'https://incentramillano.shop/'}
 export const pages:Record<string,[string,string,string]>={
- home:['Hikusama Tools | Photo Printing, ID Pictures & File Conversion','Make ID pictures, arrange cake toppers, remove photo backgrounds and convert documents in your browser with free tools by Incent Ramillano.','Printer producing a landscape photo'],
- 'id-pictures':['1×1 and 2×2 ID Picture Maker','Crop one portrait and arrange 1×1 and 2×2 ID photos together on A4, 4R or bond paper. Choose copies, margins and cutting lines before printing.','A sheet of four matching ID portraits'],
- 'id-cards':['Double-Sided ID Card Printing','Arrange front and back images for 85.6 × 53.98 mm ID cards. Set the copy count, check the flip direction and download a print-ready PDF.','Front and back of a photo ID card'],
- 'photo-printing':['Photo Printing on 4R, 5R, A4 and Bond Paper','Crop a photo to fit your paper, set margins in millimeters and preview it before printing on glossy paper, short bond or long bond.','Two glossy beach prints'],
- 'custom-layout':['Custom Print Layout for Cake Toppers & Cutouts','Arrange multiple images on a sheet, crop each one and resize in inches, cm or mm. Print one page or download all your cake topper layouts.','Rocket and star cake toppers'],
- 'remove-background':['Photo Background Remover','Remove the background from a portrait or cut out objects against a plain backdrop. Download a transparent PNG or use the result in an ID picture.','Portrait cutout with a transparent background'],
- 'convert-files':['Convert PDF or DOCX to PNG or JPG','Turn pages from PDF and Word documents into PNG or JPG images. Preview the page size and download multiple images together in a ZIP file.','A document converted to a photo']
+ home:['Hikusama Tools | Free Online Photo & Document Tools','Make ID pictures, prepare photo prints and convert Word or PDF files to images with free online tools by Incent Ramillano.','Printer producing a landscape photo'],
+ 'id-pictures':['Free Online 1x1 and 2x2 ID Picture Maker','Create 1x1 and 2x2 ID pictures online for free. Crop one portrait and print mixed sizes on A4, 4R or bond paper with cutting guides.','A sheet of four matching ID portraits'],
+ 'id-cards':['Free Online ID Card Layout for Two-Sided Printing','Prepare both sides of an ID card online for free. Check the flip direction, arrange multiple copies on one sheet and download a print-ready PDF.','Front and back of a photo ID card'],
+ 'photo-printing':['Free Online Photo Print Layout Tool','Prepare photos for printing online for free. Crop to fit 4R, 5R, A4, short or long bond paper and preview the margins before you print.','Two glossy beach prints'],
+ 'custom-layout':['Free Online Cake Topper Layout Maker','Arrange cake toppers and cutouts online for free. Crop each image, set its size in inches, cm or mm and print several designs on one sheet.','Rocket and star cake toppers'],
+ 'remove-background':['Free Online Photo Background Remover','Remove photo backgrounds online for free. Save a portrait as a transparent PNG or use it to make a 1x1 or 2x2 ID picture.','Portrait cutout with a transparent background'],
+ 'convert-files':['Free Online PDF and DOCX to PNG or JPG Converter','Convert PDF and Word documents to PNG or JPG online for free. Choose a paper size, preview each page and download multiple images in a ZIP file.','A document converted to a photo']
 }
 export function metadataFor(slug:string):Metadata{
  const [heading,description,alt]=pages[slug]

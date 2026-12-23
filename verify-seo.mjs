@@ -22,8 +22,13 @@ for(const slug of ['home',...paths]){
  assert.deepEqual([width,height],[1200,630])
  titles.add(html.match(/<title>([^<]+)<\/title>/)[1])
  descriptions.add(html.match(/name="description" content="([^"]+)"/)[1])
+ for(const tag of ['title','description','og:title','og:description','twitter:title','twitter:description']){
+  const text=tag==='title'?html.match(/<title>([^<]+)/)[1]:html.split('"'+tag+'" content="')[1].split('"')[0]
+  for(const term of ['free','online'])assert(text.toLowerCase().split(/[^a-z]+/).includes(term),slug+' '+tag+' '+term)
+ }
  console.log(slug,'passed')
 }
 assert.equal(titles.size,7)
 assert.equal(descriptions.size,7)
+
 
